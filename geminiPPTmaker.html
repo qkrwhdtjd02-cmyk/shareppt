@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Canvas PPT 제작 가이드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 기본 스타일 설정 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans KR', sans-serif;
+            word-break: keep-all;
+            color: #374151;
+            background-color: #f9fafb;
+        }
+
+        .slider-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease-in-out;
+        }
+
+        section.slide-section {
+            width: 100%;
+            height: 100%;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+            background-color: white;
+            box-sizing: border-box;
+        }
+
+        .slide-content-wrapper {
+            width: 100%;
+            max-width: 1280px;
+            aspect-ratio: 16 / 9;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding: 4%;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+            background-color: inherit;
+            box-sizing: border-box;
+        }
+
+        .slide-content-wrapper.justify-center {
+            justify-content: center;
+        }
+
+        @media (max-aspect-ratio: 16/9) {
+            .slide-content-wrapper {
+                width: 95%;
+                height: auto;
+                max-height: 90%;
+                aspect-ratio: unset;
+            }
+        }
+        
+        .slide-content-wrapper::-webkit-scrollbar { width: 6px; }
+        .slide-content-wrapper::-webkit-scrollbar-track { background: #f3f4f6; }
+        .slide-content-wrapper::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 3px; }
+
+        .max-w-content { max-width: 56rem; width: 100%; }
+
+        /* 네비게이션 버튼 */
+        .slider-nav {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1000;
+        }
+        .nav-btn {
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s, opacity 0.3s;
+        }
+        .nav-btn:hover:not(:disabled) { background-color: rgba(0, 0, 0, 0.8); }
+        .nav-btn:disabled { background-color: rgba(0, 0, 0, 0.2); cursor: not-allowed; opacity: 0.5; }
+
+        /* 타이포그래피 및 컴포넌트 스타일 */
+        h1.main-title { font-size: 3.75rem; font-weight: 900; color: #111827; line-height: 1.2; margin-bottom: 1rem; }
+        p.main-subtitle { font-size: 1.25rem; color: #6b7280; font-weight: 400; margin-bottom: 2rem; }
+        h2.part-title { font-size: 2.25rem; font-weight: 700; color: #1f2937; text-align: center; margin-bottom: 3rem; }
+        h3.slide-title { font-size: 1.875rem; font-weight: 700; color: #111827; margin-bottom: 2rem; padding-top: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #e5e7eb; width: 100%; }
+        h4.content-subtitle { font-size: 1.125rem; font-weight: 700; color: #1f2937; margin-top: 2rem; margin-bottom: 0.75rem; }
+        p, li { font-size: 1rem; line-height: 1.75; color: #4b5563; margin-bottom: 0.5rem; font-weight: 400; }
+        ul, ol { margin-left: 1.25rem; margin-bottom: 1rem; text-align: left; }
+        ul { list-style-type: disc; }
+        ol { list-style-type: decimal; }
+        li { margin-bottom: 0.25rem; }
+        
+        /* 프롬프트 박스 스타일 */
+        .prompt-block { background-color: #1f2937; color: #d1d5db; padding: 1.5rem; border-radius: 0.75rem; margin-top: 2rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); width: 100%; text-align: left;}
+        .prompt-block p.prompt-title { font-weight: 500; color: #f9fafb; margin-bottom: 0.75rem; font-size: 1rem; }
+        
+        /* 복사 버튼 스타일 */
+        .copy-btn { background-color: #4f46e5; color: white; font-weight: 500; padding: 0.5rem 1rem; border-radius: 0.375rem; transition: background-color 0.2s; flex-shrink: 0; font-size: 0.875rem; border: none; cursor: pointer; }
+        .copy-btn:hover { background-color: #4338ca; }
+        .copy-btn:disabled { background-color: #16a34a; cursor: default; }
+
+        table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 0.9rem; text-align: left; }
+        th, td { border: 1px solid #e5e7eb; padding: 0.75rem; text-align: left; vertical-align: top; color: #4b5563; }
+        th { background-color: #f9fafb; font-weight: 500; color: #374151; }
+    </style>
+</head>
+<body>
+    <main class="slider-container">
+        <div class="slider-wrapper">
+
+            <!-- Slide 1: Main Title -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper justify-center">
+                    <div class="max-w-content text-left">
+                        <p class="text-sm text-gray-400 mb-4">Gemini 활용 가이드</p>
+                        <h1 class="main-title">Gemini Canvas로<br>PPT 자동화 및 디자인</h1>
+                        <p class="main-subtitle">내용 요약부터 디자인 수정, 슬라이드 내보내기까지</p>
+                        <div class="mt-8 text-sm text-gray-500 space-y-1">
+                            <p>만든이: Instagram @beucheo.life</p>
+                            <p>Tool: Google Gemini </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 2: Contents -->
+            <section class="slide-section">
+                 <div class="slide-content-wrapper">
+                    <div class="max-w-content w-full text-left">
+                        <h2 class="text-4xl font-bold text-indigo-600 mb-6">Contents</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3 text-base">
+                            <p>01. PPT로 만들 내용 요약하기</p>
+                            <p>02. 캔버스 기능 실행 및 생성</p>
+                            <p>03. 디자인 수정</p>
+                            <p>04. 결과물 내보내기 (Slides vs PDF)</p>
+                            <p>05. 번외 1 - 캔버스에서 배치/요소 수정</p>
+                            <p>06. 번외 2 - 폰트 변경</p>
+                            <p>07. 유용한 꿀팁 모음 (Tips)</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 3: Part 1 Title -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper justify-center">
+                    <div class="text-center">
+                        <p class="text-2xl text-indigo-600 font-medium mb-2">Part 1</p>
+                        <h2 class="part-title">기본 제작 프로세스</h2>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 4: Step 1 -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper">
+                    <div class="max-w-content text-left">
+                        <h3 class="slide-title">1. PPT로 만들 내용 요약하기</h3>
+                        <ul>
+                            <li><h4 class="content-subtitle">핵심: 구조화된 텍스트 준비</h4><ul><li>PPT로 만들 파일(논문, 보고서 등)을 업로드하거나 내용을 복사합니다.</li><li>줄글 형태보다는 <strong>소제목과 번호가 매겨진 '개조식' 형태</strong>로 요약해야 슬라이드 변환이 수월합니다.</li><li>아래 프롬프트를 사용하여 1차 가공을 진행합니다.</li></ul></li>
+                        </ul>
+                        <div class="prompt-block"><p class="prompt-title">1단계 프롬프트 제안</p><div class="flex items-start justify-between gap-4"><p id="prompt_step1" class="flex-1 text-sm text-white">해당 내용을 도식화해서 PPT 슬라이드 인포그래픽을 만들어보려고 해. 파트별로 내용을 요약하되, 소제목과 숫자를 달아줘. PPT 내용 문구처럼 간단하게 요약해야해.</p><button class="copy-btn" data-prompt-id="prompt_step1">복사</button></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 5: Step 2 -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper">
+                    <div class="max-w-content text-left">
+                        <h3 class="slide-title">2. 캔버스(Canvas) 기능 실행 및 생성</h3>
+                        <ul>
+                            <li><h4 class="content-subtitle">캔버스 모드 활성화</h4><ul><li>1단계에서 출력된 답변(요약본)을 복사합니다.</li><li>제미나이 하단 <strong>'도구' 클릭 &rarr; '캔버스' 기능</strong>을 켭니다.</li></ul></li>
+                            <li><h4 class="content-subtitle">슬라이드 생성 요청</h4><ul><li>복사한 내용을 붙여넣으며 아래와 같이 입력하면, 우측 화면에 슬라이드 초안이 생성됩니다.</li></ul></li>
+                        </ul>
+                        <div class="prompt-block"><p class="prompt-title">2단계 프롬프트 제안</p><div class="flex items-start justify-between gap-4"><p id="prompt_step2" class="flex-1 text-sm text-white">피피티를 만들거야. 다음의 내용으로 만들어줘.<br><br>- - -<br><br>(복사한 내용 붙여넣기)</p><button class="copy-btn" data-prompt-id="prompt_step2">복사</button></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 6: Part 2 Title -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper justify-center">
+                    <div class="text-center">
+                        <p class="text-2xl text-indigo-600 font-medium mb-2">Part 2</p>
+                        <h2 class="part-title">수정 및 완성 (심화)</h2>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 7: Design Benchmarking (Revised) -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper">
+                    <div class="max-w-content text-left">
+                        <h3 class="slide-title">3. 디자인 수정</h3>
+                        <ul>
+                            <li><h4 class="content-subtitle">Step 1. 디자인 분석 요청 (새 창)</h4><ul><li>새로운 제미나이 창을 열고 이미지를 업로드하여 디자인 '코드'를 따냅니다.</li></ul>
+                            <!-- 수정: prompt-block 클래스를 사용하여 패딩을 넓힘 -->
+                            <div class="prompt-block">
+                                <div class="flex items-start justify-between gap-4">
+                                    <p id="prompt_design2" class="flex-1 text-sm text-white">내가 업로드한 이미지 속 디자인을 제미나이의 캔버스 기능에게 입력시키기 위해서 디자인을 분석한 뒤 프롬프트를 제공해줘. 프롬프트는 복사하기 쉽게 블록형식으로 제공해줘.<br>전체 레이아웃 (Container), 메인카드(Main Board), 제목 배지(Title Badge), 콘텐츠 영역(3단 그리드) 내용 포함</p>
+                                    <button class="copy-btn" data-prompt-id="prompt_design2">복사</button>
+                                </div>
+                            </div>
+                            </li>
+                            <li><h4 class="content-subtitle">Step 2. 캔버스에 적용 (원래 창)</h4><ul><li>분석된 텍스트(레이아웃 설명)를 복사하여 원래 작업하던 캔버스 채팅창에 붙여넣습니다.</li></ul>
+                            <!-- 수정: prompt-block 클래스를 사용하여 패딩을 넓힘 -->
+                            <div class="prompt-block">
+                                <div class="flex items-start justify-between gap-4">
+                                    <p id="prompt_design3" class="flex-1 text-sm text-white">다음의 디자인을 참고해서 각 슬라이드에 맞게 변형해줘.<br>--<br>(아까 복사한 답변 붙여넣기)</p>
+                                    <button class="copy-btn" data-prompt-id="prompt_design3">복사</button>
+                                </div>
+                            </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 8: Step 4 (Export) -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper">
+                    <div class="max-w-content text-left">
+                        <h3 class="slide-title">4. 결과물 내보내기 (Export)</h3>
+                        <div class="grid md:grid-cols-2 gap-8 mt-6">
+                            <div>
+                                <h4 class="content-subtitle mt-0 text-indigo-600">Option A: Slides로 내보내기 (추천)</h4>
+                                <ul class="list-disc list-inside space-y-2">
+                                    <li>우측 상단 'Slides로 내보내기' 클릭</li>
+                                    <li><strong>구글 프리젠테이션</strong>으로 열림</li>
+                                    <li>폰트, 문구, 디자인 등 자유롭게 2차 수정 가능</li>
+                                    <li>완료 후: 파일 &rarr; 다운로드 &rarr; pptx 또는 pdf</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="content-subtitle mt-0 text-gray-600">Option B: 바로 다운로드</h4>
+                                <ul class="list-disc list-inside space-y-2">
+                                    <li>다운로드 아이콘 클릭</li>
+                                    <li><strong>PDF 파일</strong>로 즉시 저장됨</li>
+                                    <li>개별 수정이 불가능하므로 최종본일 때만 사용 권장</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 9: Extra 1 -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper">
+                    <div class="max-w-content text-left">
+                        <h3 class="slide-title">번외 1. 캔버스에서 배치/요소 수정</h3>
+                        <p>구글 슬라이드로 넘어가기 전, 캔버스 채팅창에서 바로 수정이 가능합니다.</p>
+                        <ul>
+                            <li><h4 class="content-subtitle">방법 1: 캡처 후 요청 (가장 정확함)</h4><ul><li>슬라이드 화면을 캡처해서 업로드하며 구체적으로 지시합니다.</li><li>예: "이 부분 사진 지우고 텍스트로만 채워줘", "도식화 사이즈를 줄여줘", "블록 밖으로 튀어나가는 텍스트 수정해줘"</li></ul></li>
+                            <li><h4 class="content-subtitle">방법 2: 텍스트로 직접 요청</h4><ul><li>"3번 파트에 예시 추가해줘", "4번 슬라이드 소제목 지워줘"</li></ul></li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 10: Extra 2 -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper">
+                    <div class="max-w-content text-left">
+                        <h3 class="slide-title">번외 2. 폰트 변경</h3>
+                        <ul>
+                            <li><h4 class="content-subtitle">웹폰트 적용 (CSS)</h4><ul><li>채팅창에 폰트명을 말하고 바꿔달라고 하면 되는데, 적용이 안 될 경우에 웹폰트 소스(@import)를 함께 제공하면 됩니다.</li></ul></li>
+                            <li><h4 class="content-subtitle">주의사항</h4><ul><li>캔버스에서 폰트를 바꿔도 구글 프레젠테이션으로 열면 폰트가 깨질 수 있습니다.</li><li>이 경우 <strong>PDF 다운로드</strong>를 하거나, 구글 프레젠테이션에서 직접 폰트를 변경하는 것이 좋습니다.</li></ul></li>
+                        </ul>
+                        <div class="prompt-block"><p class="prompt-title">폰트 변경 프롬프트 예시</p><div class="flex items-start justify-between gap-4"><p id="prompt_font" class="flex-1 text-sm text-white">큰 소제목 폰트를 '프리텐다드'로 바꿔줘.<br><br>- - -<br><br>@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");</p><button class="copy-btn" data-prompt-id="prompt_font">복사</button></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 11: Tips -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper">
+                    <div class="max-w-content text-left">
+                        <h3 class="slide-title">💡 유용한 꿀팁 모음 (Tips)</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                                <h4 class="font-bold text-lg mb-3 text-indigo-700">작업 효율화</h4>
+                                <ul class="list-disc list-inside space-y-2">
+                                    <li>한 번에 끝내기 (내용+디자인 동시 요청)
+                                        <div class="prompt-block mt-2">
+                                            <div class="flex items-start justify-between gap-4">
+                                                <p id="prompt_tip1" class="flex-1 text-sm text-white">피피티를 만들거야. 다음의 내용으로 만들어줘.<br><br>- - -<br><br>(복사한 거 붙여넣기)<br><br>- - - <br><br>디자인은 다음을 참고해줘. <br><br>- - - <br>(디자인 정보 복붙)</p>
+                                                <button class="copy-btn" data-prompt-id="prompt_tip1">복사</button>
+                                            </div>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                                <h4 class="font-bold text-lg mb-3 text-indigo-700">입력 및 서식 (Formatting)</h4>
+                                <ul class="list-disc list-inside space-y-2">
+                                    <li><strong>내용 잘림 해결:</strong> 채팅창에 "메인 컨테이너 높이를 고정하지 말고 fit-content나 auto로 바꿔줘" 요청</li>
+                                    <li><strong>강조 효과:</strong> 별 4개 사이에 문구 입력<br>(예: **강조할 내용**)</li>
+                                    <li><strong>줄바꿈 단축키:</strong> Shift + Enter</li>
+                                    <li><strong>구분선 활용:</strong> '---' 하이픈 3개 입력</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 12: End -->
+            <section class="slide-section">
+                <div class="slide-content-wrapper justify-center">
+                    <div class="max-w-content text-center">
+                        <h2 class="text-5xl font-bold mb-8 text-gray-900">감사합니다 😊</h2>
+                        <p class="text-xl text-gray-700 mb-2">Gemini Canvas로 쉽고 빠르게 발표 자료를 만들어보세요!</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 슬라이드 네비게이션 버튼 -->
+    <div class="slider-nav">
+        <button id="prevBtn" class="nav-btn">이전</button>
+        <button id="nextBtn" class="nav-btn">다음</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sliderWrapper = document.querySelector('.slider-wrapper');
+            const slides = document.querySelectorAll('.slide-section');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            let currentSlide = 0;
+            const totalSlides = slides.length;
+
+            function updateSlider() {
+                sliderWrapper.style.transform = `translateX(-${currentSlide * 100}vw)`;
+                prevBtn.disabled = currentSlide === 0;
+                nextBtn.disabled = currentSlide === totalSlides - 1;
+                
+                const currentSlideElement = slides[currentSlide];
+                if (currentSlideElement) {
+                    const contentWrapper = currentSlideElement.querySelector('.slide-content-wrapper');
+                    if (contentWrapper) {
+                        contentWrapper.scrollTop = 0;
+                    }
+                }
+            }
+
+            nextBtn.addEventListener('click', () => {
+                if (currentSlide < totalSlides - 1) {
+                    currentSlide++;
+                    updateSlider();
+                }
+            });
+
+            prevBtn.addEventListener('click', () => {
+                if (currentSlide > 0) {
+                    currentSlide--;
+                    updateSlider();
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight') {
+                    nextBtn.click();
+                } else if (e.key === 'ArrowLeft') {
+                    prevBtn.click();
+                }
+            });
+
+            updateSlider();
+
+            // 프롬프트 복사 기능
+            const copyButtons = document.querySelectorAll('.copy-btn');
+            copyButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const promptId = this.getAttribute('data-prompt-id');
+                    const promptElement = document.getElementById(promptId);
+                    
+                    if (!promptElement) return;
+
+                    let textToCopy = promptElement.innerText;
+                    
+                    // 임시 textarea 생성하여 복사
+                    const textArea = document.createElement('textarea');
+                    textArea.value = textToCopy;
+                    textArea.style.position = 'fixed';
+                    textArea.style.left = '-9999px';
+                    textArea.style.top = '-9999px';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    
+                    try {
+                        document.execCommand('copy');
+                        const originalText = this.innerText;
+                        this.innerText = '복사 완료!';
+                        this.disabled = true;
+                        this.classList.remove('bg-indigo-600', 'hover:bg-indigo-700'); // 기존 클래스 제거
+                        this.classList.add('bg-green-600'); // 성공 색상
+                        
+                        setTimeout(() => {
+                            this.innerText = originalText; // 텍스트 복원
+                            this.disabled = false;
+                            this.classList.remove('bg-green-600');
+                            this.classList.add('bg-indigo-600', 'hover:bg-indigo-700'); // 원래 색상 복원
+                        }, 2000);
+                    } catch (err) {
+                        console.error('클립보드 복사에 실패했습니다.', err);
+                    }
+                    document.body.removeChild(textArea);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
